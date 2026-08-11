@@ -6,4 +6,4 @@ const ES_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 // https://control-ale-backend.onrender.com).
 const API_BASE_URL = ES_LOCAL
   ? "http://127.0.0.1:8000"
-  : "https://control-ale-backend.onrender.com"; // TODO: reemplazar con tu URL real de Render
+  : "https://backend-inventario-c6fi.onrender.com"; // TODO: reemplazar con tu URL real de Render

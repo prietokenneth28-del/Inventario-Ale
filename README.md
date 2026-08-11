@@ -89,6 +89,54 @@ Abre `http://localhost:8090` en el navegador — te redirige automáticamente a 
 
 > Si cambias el puerto o dominio del backend, actualiza `API_BASE_URL` en `frontend/js/config.js`.
 
+## 4. Desplegar a producción (Render)
+
+El repositorio ya está listo para desplegar (`git init` + primer commit hechos, `render.yaml` configurado). Faltan los pasos que requieren tu login en GitHub y Render:
+
+### 4.1. Subir el código a GitHub
+
+1. Crea un repositorio nuevo y vacío en [github.com/new](https://github.com/new) (sin README, sin .gitignore — ya los tenemos).
+2. Conéctalo y sube el código:
+   ```bash
+   git remote add origin https://github.com/TU_USUARIO/TU_REPO.git
+   git push -u origin main
+   ```
+
+### 4.2. Desplegar con el Blueprint de Render
+
+1. Ve a [dashboard.render.com](https://dashboard.render.com) y crea una cuenta (puedes usar tu GitHub).
+2. Clic en **New** → **Blueprint**.
+3. Conecta tu repositorio de GitHub y selecciónalo — Render detecta el archivo `render.yaml` automáticamente y propone crear dos servicios: `control-ale-backend` y `control-ale-frontend`.
+4. Antes de aplicar, Render te pedirá los valores de las variables marcadas como secretas. Ábrelos desde tu `backend/.env` local y cópialos tal cual:
+   - `DATABASE_URL` (tu connection string de Supabase)
+   - `AUTH_USERNAME`
+   - `AUTH_PASSWORD_HASH`
+   - `JWT_SECRET_KEY`
+   - `ALLOWED_ORIGINS` — déjalo vacío por ahora, lo completas en el paso 4.4.
+5. Clic en **Apply** — Render construye y despliega ambos servicios (tarda unos minutos).
+
+### 4.3. Conectar el frontend con el backend real
+
+1. Cuando termine, copia la URL del backend desde el dashboard de Render (algo como `https://control-ale-backend.onrender.com`).
+2. Edita [frontend/js/config.js](frontend/js/config.js) y reemplaza el valor de `API_BASE_URL` en la rama de producción por esa URL real.
+3. Sube el cambio:
+   ```bash
+   git add frontend/js/config.js
+   git commit -m "Configurar URL de backend en producción"
+   git push
+   ```
+   Render redespliega el frontend automáticamente al detectar el push.
+
+### 4.4. Restringir CORS a tu frontend real
+
+1. Copia la URL del frontend (algo como `https://control-ale-frontend.onrender.com`).
+2. En el dashboard de Render, entra al servicio `control-ale-backend` → **Environment** → edita `ALLOWED_ORIGINS` con esa URL exacta.
+3. Guarda — Render reinicia el backend automáticamente con el nuevo valor.
+
+### Notas sobre el plan gratuito de Render
+- Los servicios free "duermen" tras ~15 minutos sin tráfico: la primera petición después de eso tarda ~30-60 segundos en responder mientras despierta. Es normal.
+- Si más adelante quieres evitarlo, puedes pasar el backend a un plan de pago (~$7/mes) o usar un servicio externo que haga ping periódico.
+
 ## Estado actual del proyecto
 
 - [x] Módulo de registro de equipos (formulario + API)
@@ -136,7 +184,7 @@ frontend/
 - Los ingenieros no se eliminan (para no romper el historial de asignaciones pasadas) — se desactivan, y solo los activos aparecen como opción al asignar un equipo.
 - Al eliminar un equipo se elimina también su historial de asignaciones (cascade delete).
 - La exportación a Excel (`/export/equipos`, `/export/asignaciones`) genera el archivo `.xlsx` completo cada vez que se pide — no aplica los filtros de la tabla en pantalla (todavía).
-- CORS está abierto (`*`) para desarrollo — restringir en producción.
+- CORS: abierto (`*`) por defecto si `ALLOWED_ORIGINS` no está definido (desarrollo); en producción se restringe a la URL exacta del frontend vía esa variable de entorno.
 - `backend/.env` nunca se sube al repositorio (está en `.gitignore`) — cada quien usa sus propias credenciales de Supabase.
 - El token JWT se guarda en `localStorage` del navegador (clave `control_ale_token`) y expira a las 8 horas (`JWT_EXPIRE_MINUTES`); pasado ese tiempo, la próxima petición a la API redirige automáticamente a `login.html`.
 - La descarga de Excel usa `fetch` + blob (no un link directo) porque necesita enviar el token en el header `Authorization`, algo que una navegación normal del navegador no permite.
