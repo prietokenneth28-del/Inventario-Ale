@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventario de Equipos</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Control de Inventario</h1>
+      <p class="subtitle">Inventario de instrumentos de medición</p>
+    </div>
+    <button id="logout-btn" class="btn btn-ghost" type="button">Cerrar sesión</button>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="panel-header">
+        <h2 id="equipo-form-title">Registrar nuevo equipo</h2>
+        <button id="toggle-form-btn" class="btn btn-secondary" type="button">+ Nuevo equipo</button>
+      </div>
+      <form id="equipo-form" class="grid-form hidden">
+        <div class="field">
+          <label for="codigo_empresa">Código interno *</label>
+          <input type="text" id="codigo_empresa" placeholder="TEL-01" required />
+        </div>
+        <div class="field">
+          <label for="numero_serial">Número serial *</label>
+          <input type="text" id="numero_serial" required />
+        </div>
+        <div class="field">
+          <label for="tipo_instrumento">Tipo de instrumento *</label>
+          <input type="text" id="tipo_instrumento" placeholder="Telurómetro, Pinza, ..." required />
+        </div>
+        <div class="field">
+          <label for="rango_medida">Rango de medida</label>
+          <input type="text" id="rango_medida" />
+        </div>
+        <div class="field">
+          <label for="fecha_ultima_calibracion">Última calibración</label>
+          <input type="date" id="fecha_ultima_calibracion" />
+        </div>
+        <div class="field">
+          <label for="fecha_proxima_calibracion">Próxima calibración</label>
+          <input type="date" id="fecha_proxima_calibracion" />
+        </div>
+        <div class="field field-actions">
+          <button type="submit" id="equipo-form-submit-btn" class="btn btn-primary">Guardar equipo</button>
+          <button type="button" id="cancel-form-btn" class="btn btn-ghost">Cancelar</button>
+        </div>
+      </form>
+      <p id="form-error" class="error hidden"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Ingenieros</h2>
+        <button id="toggle-ing-form-btn" class="btn btn-secondary" type="button">+ Nuevo ingeniero</button>
+      </div>
+      <form id="ingeniero-form" class="grid-form hidden">
+        <div class="field">
+          <label for="ingeniero_nombre">Nombre completo *</label>
+          <input type="text" id="ingeniero_nombre" required />
+        </div>
+        <div class="field field-actions">
+          <button type="submit" class="btn btn-primary">Guardar ingeniero</button>
+          <button type="button" id="cancel-ing-form-btn" class="btn btn-ghost">Cancelar</button>
+        </div>
+      </form>
+      <p id="ingeniero-form-error" class="error hidden"></p>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="ingenieros-tbody">
+            <tr><td colspan="3" class="empty-state">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Inventario</h2>
+        <div class="header-actions">
+          <button id="export-equipos-btn" class="btn btn-secondary" type="button">⬇ Exportar inventario</button>
+          <button id="export-asignaciones-btn" class="btn btn-secondary" type="button">⬇ Exportar historial</button>
+        </div>
+      </div>
+      <div class="filters">
+        <input type="text" id="filtro-codigo" placeholder="Buscar por código o serial..." />
+        <input type="text" id="filtro-tipo" placeholder="Tipo de instrumento..." />
+        <select id="filtro-estado">
+          <option value="">Todos los estados</option>
+          <option value="disponible">Disponible</option>
+          <option value="asignado">Asignado</option>
+        </select>
+        <button id="refresh-btn" class="btn btn-secondary" type="button">Actualizar</button>
+      </div>
+
+      <div id="calibracion-alerta" class="alert-banner hidden"></div>
+
+      <div class="table-wrapper">
+        <table id="equipos-table">
+          <thead>
+            <tr>
+              <th data-sort="codigo_empresa">Código<span class="sort-arrow"></span></th>
+              <th data-sort="tipo_instrumento">Tipo<span class="sort-arrow"></span></th>
+              <th data-sort="numero_serial">Serial<span class="sort-arrow"></span></th>
+              <th>Rango</th>
+              <th data-sort="fecha_proxima_calibracion">Próx. calibración<span class="sort-arrow"></span></th>
+              <th data-sort="estado_disponibilidad">Estado<span class="sort-arrow"></span></th>
+              <th>Asignado a</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="equipos-tbody">
+            <tr><td colspan="8" class="empty-state">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <div id="assign-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Asignar equipo <span id="assign-modal-codigo"></span></h3>
+      <form id="assign-form">
+        <div class="field">
+          <label for="ingeniero_id">Ingeniero asignado *</label>
+          <select id="ingeniero_id" required>
+            <option value="">Selecciona un ingeniero...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="empresa_destino">Empresa / proyecto destino</label>
+          <input type="text" id="empresa_destino" />
+        </div>
+        <div class="field">
+          <label for="fecha_asignacion">Fecha de asignación *</label>
+          <input type="date" id="fecha_asignacion" required />
+        </div>
+        <div class="field field-actions">
+          <button type="submit" class="btn btn-primary">Confirmar asignación</button>
+          <button type="button" id="assign-cancel-btn" class="btn btn-ghost">Cancelar</button>
+        </div>
+      </form>
+      <p id="assign-error" class="error hidden"></p>
+    </div>
+  </div>
+
+  <div id="history-modal" class="modal hidden">
+    <div class="modal-content modal-content-lg">
+      <div class="panel-header">
+        <h3>Historial de préstamos <span id="history-modal-codigo"></span></h3>
+        <button id="history-close-btn" class="btn btn-ghost" type="button">Cerrar</button>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Ingeniero</th>
+              <th>Empresa / proyecto</th>
+              <th>Fecha asignación</th>
+              <th>Fecha devolución</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr><td colspan="5" class="empty-state">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

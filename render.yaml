@@ -1,0 +1,32 @@
+services:
+  # --- Backend (FastAPI) ---
+  - type: web
+    name: control-ale-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false # pega tu connection string de Supabase en el dashboard de Render
+      - key: AUTH_USERNAME
+        sync: false # copia el valor de tu backend/.env local
+      - key: AUTH_PASSWORD_HASH
+        sync: false # copia el valor de tu backend/.env local
+      - key: JWT_SECRET_KEY
+        sync: false # copia el valor de tu backend/.env local
+      - key: JWT_EXPIRE_MINUTES
+        value: "480"
+      - key: ALLOWED_ORIGINS
+        sync: false # la URL del frontend una vez desplegado, ej: https://control-ale-frontend.onrender.com
+
+  # --- Frontend (estático) ---
+  - type: web
+    name: control-ale-frontend
+    runtime: static
+    rootDir: frontend
+    plan: free
+    buildCommand: "echo 'sitio estático, sin build'"
+    staticPublishPath: .
